@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -24,13 +24,18 @@
     {{-- sweetalert --}}
 
     <style>
-        .todolist-wrapper {
-            /* margin-top: 50px; */
-            border: 1px solid #ccc;
-            /* border-radius: 5px; */
-            /* padding: 10px; */
-            min-height: 100px;
-        }
+        body {background:#f4f5ef; color:#163f34}
+        main {max-width:700px;margin:10vh auto;padding:0 6px}
+        h1 {font: bold clamp(34px,6vw,56px) Georgia,serif}
+        header,li {display:flex;align-items:center;gap:10px;justify-content:space-between}
+        ul {list-style:none; padding:0;margin-top:20px}
+        li {padding:16px 0;border-bottom:1px solid #b6c7bc;flex-wrap:wrap}
+        li span {flex:1;min-width:120px;overflow-wrap:anywhere}
+        .btn-primary {background:#185b44;border-color:#185b44}
+        .btn {min-height:44px}
+        .edit {color:#185b44;text-decoration:underline}
+        .remove {color:#992d24;text-decoration:underline}
+        [v-cloak]{display:none}
     </style>
 </head>
 <body>
@@ -42,55 +47,41 @@
                 <div class="modal-dialog">
                     <div class="modal-content">
                         <div class="modal-header">
-                            <h5 class="modal-title">Tambah Todolist Form</h5>
+                            <h5 class="modal-title">@{{ id ? 'Ubah tugas' : 'Tambah tugas' }}</h5>
                             <button type="button" class="close" data-dismiss="modal" aria-label="Close">
                                 <span aria-hidden="true">&times;</span>
                             </button>
                         </div>
                         <div class="modal-body">
                             <div class="form-group">
-                                <label for="content">Content</label>
-                                <textarea rows="5" v-model="content" class="form-control" id="content" placeholder="Content"></textarea>
+                                <label for="content">Tugas</label>
+                                <textarea rows="5" v-model="content" class="form-control" id="content" placeholder="Tulis tugas…"></textarea>
                             </div>
                         </div>
                         <div class="modal-footer">
-                            <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
-                            <button type="button" @click="saveTodoList" class="btn btn-primary">Save changes</button>
+                            <button type="button" class="btn btn-default" data-dismiss="modal">Batal</button>
+                            <button type="button" @click="saveTodoList" class="btn btn-primary" :disabled="!content.trim()">Simpan</button>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <div class="row" style="margin-top: 20px;">
-                <div class="col-sm-3"></div>
-                <div class="col-sm-6">
-                    <div class="text-right mb-3">
-                        <a href="javascript:;" @click="openForm" class="btn btn-primary">Tambah</a>
-                    </div>
-
-                    <div class="text-center mb-3">
-                        <input type="text" v-model="search" @change="findTodoList" class="form-control" placeholder="Cari Todo List">
-                    </div>
-
-                    <div class="todolist-wrapper">
-                        <table class="table table-striped table-bordered">
-                            <tbody>
-                                <tr v-for="item in data_list">
-                                    <td>
-                                        @{{item.content}}
-                                        <a href="javascript:;" @click="editTodoList(item.id)" class="btn btn-info">Ubah</a>
-                                        <a href="javascript:;" @click="DeleteTodoList(item.id)" class="btn btn-danger">Hapus</a>
-                                    </td>
-                                </tr>
-                                <tr v-if="!data_list.length">
-                                    <td>Data masih kosong</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-                <div class="col-sm-3"></div>
-            </div>
+            <main v-cloak>
+                <header>
+                    <h1>Daftar tugas</h1>
+                    <button type="button" @click="openForm" class="btn btn-primary">+ Tambah</button>
+                </header>
+                <label for="search" class="mt-4">Cari tugas</label>
+                <input type="search" id="search" v-model="search" @input="findTodoList" class="form-control form-control-lg" placeholder="Contoh: Belajar Vue…">
+                <ul aria-live="polite">
+                    <li v-for="item in data_list" :key="item.id">
+                        <span>@{{item.content}}</span>
+                        <button type="button" @click="editTodoList(item.id)" class="btn edit">Ubah</button>
+                        <button type="button" @click="DeleteTodoList(item.id)" class="btn remove">Hapus</button>
+                    </li>
+                    <li v-if="!data_list.length">@{{search ? 'Tidak ada tugas yang sesuai.' : 'Tambah tugas pertama Anda.'}}</li>
+                </ul>
+            </main>
         </div>
     </div>
 
@@ -108,13 +99,16 @@
             },
             methods: {
                 openForm: function() {
+                    this.id = '';
+                    this.content = '';
                     $('#modal-from').modal('show');
                 },
 
                 getTodoList: function() {
-                    axios.get("{{ url('todolist/get')}}?search=" + this.search)
+                    const search = this.search;
+                    axios.get("{{ url('todolist/get')}}", {params: {search}})
                     .then(response=>{
-                        this.data_list = response.data;
+                        if (search === this.search) this.data_list = response.data;
                     }).catch(error=>{
                         alert("Terjadi kesalahan");
                         console.log(error);
